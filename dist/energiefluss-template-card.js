@@ -52,24 +52,28 @@ class EnergieflussTemplateEditor extends HTMLElement {
     this.render();
     if (this.shadowRoot) {
       this.shadowRoot.querySelectorAll("input[data-key]").forEach(input => {
-        if (this.shadowRoot.activeElement !== input) {
-          input.value = this.config[input.dataset.key] || "";
-        }
+        if (this.shadowRoot.activeElement !== input) input.value = this.config[input.dataset.key] || "";
       });
     }
   }
   set hass(hass) {
     this._hass = hass;
-    // Do not rebuild the editor on state updates: doing so closes
-    // the browser's native sensor suggestions and steals input focus.
     this.render();
   }
   connectedCallback() { this.render(); }
+  emit(key,value) {
+    const next={...this.config};
+    if(value) next[key]=value; else delete next[key];
+    this.config=next;
+    this.dispatchEvent(new CustomEvent("config-changed",{
+      detail:{config:next},bubbles:true,composed:true
+    }));
+  }
   render() {
-    if (!this.config || !this._hass) return;
-    if (!this.shadowRoot) this.attachShadow({mode:"open"});
-    if (this.shadowRoot.querySelector(".editor")) return;
-    const fields = {
+    if(!this.config || !this._hass) return;
+    if(!this.shadowRoot) this.attachShadow({mode:"open"});
+    if(this.shadowRoot.querySelector(".editor")) return;
+    const fields={
       title:"Titel",pv_power:"PV-Leistung",battery_soc:"Batterie-Ladestand",
       battery_power:"Batterie-Leistung",home_power:"Hausverbrauch",
       grid_power:"Netzleistung",inverter_power:"Wechselrichter-Ausgang",
@@ -77,23 +81,60 @@ class EnergieflussTemplateEditor extends HTMLElement {
       grid_export_today:"Netzeinspeisung heute",
       battery_temperature:"Batterietemperatur",battery_runtime:"Batterie-Restlaufzeit"
     };
-    const esc = x => String(x).replace(/[&<>"']/g,a=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[a]));
-    this.shadowRoot.innerHTML = `<style>
-      label{display:block;margin:10px 0;font-size:13px}
+    const esc=x=>String(x).replace(/[&<>"']/g,a=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[a]));
+    this.shadowRoot.innerHTML=`<style>
+      .editor{display:grid;gap:12px}
+      label{display:block;font-size:13px;margin-bottom:5px}
       input{box-sizing:border-box;width:100%;padding:9px;border:1px solid var(--divider-color,#888);border-radius:6px;background:var(--card-background-color,#fff);color:var(--primary-text-color,#111)}
+      .results{display:none;max-height:180px;overflow:auto;border:1px solid var(--divider-color,#888);border-radius:6px;background:var(--card-background-color,#fff)}
+      .results.open{display:block}
+      .option{display:block;width:100%;text-align:left;padding:9px;border:0;border-bottom:1px solid var(--divider-color,#ddd);background:transparent;color:var(--primary-text-color,#111);cursor:pointer}
+      .option:hover,.option:focus{background:var(--secondary-background-color,#eee)}
+      small{display:block;opacity:.7}
     </style><div class="editor">`+
-      Object.entries(fields).map(([key,label])=>`<label>${label}<input data-key="${key}" ${key==="title"?'type="text"':'list="sensor-list"'} value="${esc(this.config[key]||"")}" placeholder="${key==="title"?"Energiefluss":"sensor.…"}"></label>`).join("")+
-      `<datalist id="sensor-list">${Object.keys(this._hass.states).filter(id=>id.startsWith("sensor.")).sort().map(id=>`<option value="${esc(id)}"></option>`).join("")}</datalist></div>`;
-    this.shadowRoot.querySelectorAll("input[data-key]").forEach(input => {
-      input.addEventListener("change", () => {
-        const next={...this.config};
-        const value=input.value.trim();
-        if(value) next[input.dataset.key]=value;
-        else delete next[input.dataset.key];
-        this.config=next;
-        this.dispatchEvent(new CustomEvent("config-changed",{
-          detail:{config:next},bubbles:true,composed:true
-        }));
+      Object.entries(fields).map(([key,label])=>`<div><label for="field-${key}">${label}</label><input id="field-${key}" data-key="${key}" type="text" autocomplete="off" value="${esc(this.config[key]||"")}" placeholder="${key==="title"?"Energiefluss":"Sensor suchen oder ID eingeben"}">${key==="title"?"":`<div class="results" data-results="${key}"></div>`}</div>`).join("")+
+      `</div>`;
+    const sensorIds=Object.keys(this._hass.states).filter(id=>id.startsWith("sensor.")).sort();
+    const closeAll=()=>this.shadowRoot.querySelectorAll(".results").forEach(x=>x.classList.remove("open"));
+    this.shadowRoot.querySelectorAll("input[data-key]").forEach(input=>{
+      const key=input.dataset.key;
+      const results=this.shadowRoot.querySelector(`[data-results="${key}"]`);
+      const show=()=>{
+        if(!results)return;
+        closeAll();
+        const term=input.value.toLocaleLowerCase();
+        const matches=sensorIds.filter(id=>{
+          const name=this._hass.states[id]?.attributes?.friendly_name||"";
+          return id.toLowerCase().includes(term)||name.toLocaleLowerCase().includes(term);
+        }).slice(0,35);
+        results.replaceChildren();
+        matches.forEach(id=>{
+          const button=document.createElement("button");
+          button.type="button";button.className="option";
+          const name=this._hass.states[id]?.attributes?.friendly_name||"";
+          button.textContent=name?`${name} (${id})`:id;
+          button.addEventListener("pointerdown",e=>e.preventDefault());
+          button.addEventListener("click",()=>{
+            input.value=id;closeAll();this.emit(key,id);
+          });
+          results.appendChild(button);
+        });
+        if(!matches.length){
+          const note=document.createElement("small");
+          note.textContent="Kein Sensor gefunden. Sensor-ID kann manuell eingegeben werden.";
+          results.appendChild(note);
+        }
+        results.classList.add("open");
+      };
+      input.addEventListener("focus",show);
+      input.addEventListener("input",show);
+      input.addEventListener("keydown",e=>{if(e.key==="Escape")closeAll();});
+      input.addEventListener("change",()=>this.emit(key,input.value.trim()));
+    });
+    this.shadowRoot.addEventListener("focusout",()=>{
+      // Close only when focus leaves the whole editor, not on every HA state update.
+      queueMicrotask(()=>{
+        if(!this.shadowRoot.activeElement)closeAll();
       });
     });
   }
