@@ -6,13 +6,13 @@ Eine konfigurierbare Lovelace-Karte für Home Assistant zur Darstellung von **Ph
 
 > **Entwicklungsstand:** Die Karte ist ein Prototyp. Bitte zuerst in einem **Test-Dashboard** ausprobieren. 
 
-## Installation über HACS
+## Installation über den Marketplace (HACS)
 
-1. Home Assistant öffnen und **HACS** aufrufen.
-2. In HACS oben rechts das Menü **⋮** öffnen und **Benutzerdefinierte Repositories** auswählen.
+1. Home Assistant öffnen und den **Marketplace (HACS)** aufrufen.
+2. Im Marketplace oben rechts das Menü **⋮** öffnen und **Benutzerdefinierte Repositories** auswählen.
 3. Die Repository-URL `https://github.com/mariohansl40-spec/energyfluss-template-card` einfügen und als Kategorie **Dashboard** auswählen.
 4. Das Repository **Energiefluss Template Card** hinzufügen und **Herunterladen** wählen.
-5. Falls Home Assistant dazu auffordert, die Dashboard-Seite neu laden. HACS sollte die JavaScript-Ressource automatisch eintragen.
+5. Nach der Installation die Dashboard-Seite neu laden. Die JavaScript-Ressource sollte automatisch eingetragen werden.
 6. Ein **neues Test-Dashboard** öffnen, eine Karte hinzufügen und nach **Energiefluss Template** suchen. Alternativ eine manuelle Karte mit folgendem YAML anlegen:
 
 ```yaml
@@ -34,29 +34,25 @@ Die Sensoren sind von Anlage zu Anlage unterschiedlich. Der Editor bietet Suchfe
 
 Zusätzlich lassen sich Titel, Batterie-Marke und -Modell, Netzbezeichnung und Batteriereserve einstellen. Die Karte erwartet bei Leistungswerten **Watt (W)** und beim Ladestand **Prozent (%)**. Der PV-Tagesertrag wird aus Wh, kWh oder MWh in kWh umgerechnet. Andere Sensorwerte werden derzeit **nicht automatisch umgerechnet**. Prüfe insbesondere die Vorzeichen deiner Batterie- und Netzsensoren.
 
-### Bilder (wichtiger Hinweis)
+### Bilder
 
-Die Karte verwendet momentan standardmäßig folgende Pfade:
-- `/local/haus.png`
-- `/local/solar.png`
-- `/local/speicher.png`
-- `/local/strom.png`
+Bei der Installation über den Marketplace (HACS) werden die vier Standardillustrationen zusammen mit der Karte installiert: `haus.png`, `solar.png`, `speicher.png` und `strom.png`. Ein Test der Neuinstallation in Home Assistant hat bestätigt, dass die Dateien im Kartenordner unter `/config/www/community/energiefluss-template-card/` vorhanden sind und alle vier Illustrationen angezeigt werden.
 
-Damit die Bilder **im derzeitigen Entwicklungsstand** erscheinen, müssen diese vier PNG-Dateien im jeweiligen Home Assistant unter `/config/www/` liegen. Alternativ können im Karteneditor die Felder **Bild Haus (URL)**, **Bild Solar (URL)**, **Bild Speicher (URL)** und **Bild Strom (URL)** auf eigene Bildadressen gesetzt werden.
+Die Karte lädt die Standardbilder relativ zu ihrer JavaScript-Datei. **Bei der Marketplace-Installation müssen die Bilder nicht zusätzlich nach `/config/www/` kopiert werden.**
 
-**Wichtig:** Eine reine HACS-Installation lädt diese vier Bilddateien noch nicht mit herunter. Eine Version mit integrierten Bildern ist in Vorbereitung. Die Bilder sollten nicht als automatisch installiert beschrieben werden, bevor das Paket entsprechend aktualisiert und getestet ist.
+Im Karteneditor können unter **Bild Haus (URL)**, **Bild Solar (URL)**, **Bild Speicher (URL)** und **Bild Strom (URL)** alternativ eigene Bildadressen eingetragen werden. Leere Felder verwenden die mitgelieferten Standardbilder.
 
 ## Manuelle Installation
 
 1. `dist/energiefluss-template-card.js` herunterladen und als `/config/www/energiefluss-template-card.js` ablegen.
 2. In Home Assistant unter **Einstellungen → Dashboards → Ressourcen** eine JavaScript-Modul-Ressource mit der URL `/local/energiefluss-template-card.js` hinzufügen.
 3. Die Dashboard-Seite neu laden und eine Karte vom Typ `custom:energiefluss-template-card` hinzufügen.
-4. Für die Illustrationen die oben beschriebenen PNG-Dateien bereitstellen.
+4. Für eine manuelle Installation zusätzlich die vier PNG-Dateien aus `dist/` in denselben Ordner wie `energiefluss-template-card.js` kopieren.
 
 ## Fehlerbehebung
 
 - **Karte nicht gefunden:** Prüfen, ob die JavaScript-Ressource geladen wurde; anschließend Browserseite neu laden.
-- **Alte Ansicht nach Update:** Browser-Cache umgehen bzw. Seite vollständig neu laden und die HACS-Ressource kontrollieren.
+- **Alte Ansicht nach Update:** Browser-Cache umgehen bzw. Seite vollständig neu laden und die Marketplace-/HACS-Ressource kontrollieren.
 - **Bilder fehlen:** Die Bild-URLs im Karteneditor prüfen und testen, ob z. B. `/local/haus.png` im Browser erreichbar ist.
 - **Werte fehlen oder zeigen 0:** Die Sensor-IDs und deren Einheiten sowie Vorzeichen in Home Assistant prüfen.
 
