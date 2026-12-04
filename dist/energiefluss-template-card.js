@@ -171,7 +171,7 @@ const read = id => {
         font-size="28" font-weight="bold">${escapeXml(this.config.title || "Energie zuhause")}</text>
 
       <image
-        href="${escapeXml(this.config.house_image || '/local/haus.png')}"
+        href="${escapeXml(this.config.house_image || new URL('./haus.png', import.meta.url).href)}"
         x="350" y="72" width="530" height="374"
         preserveAspectRatio="xMidYMid meet"/>
 
@@ -179,7 +179,7 @@ const read = id => {
         rx="18" fill="#102f40" stroke="#406275"/>
 
       <image
-        href="${escapeXml(this.config.solar_image || '/local/solar.png')}"
+        href="${escapeXml(this.config.solar_image || new URL('./solar.png', import.meta.url).href)}"
         x="32" y="90" width="95" height="65"
         preserveAspectRatio="xMidYMid meet"/>
 
@@ -197,7 +197,7 @@ const read = id => {
       ${line('M100 207 L100 265', '#ff9f1c', pv)}
 
       <image
-        href="${escapeXml(this.config.battery_image || '/local/speicher.png')}"
+        href="${escapeXml(this.config.battery_image || new URL('./speicher.png', import.meta.url).href)}"
         x="28" y="246" width="145" height="235"
         preserveAspectRatio="xMidYMid meet"/>
 
@@ -278,7 +278,7 @@ const read = id => {
       </text>
 
       <image
-        href="${escapeXml(this.config.grid_image || '/local/strom.png')}"
+        href="${escapeXml(this.config.grid_image || new URL('./strom.png', import.meta.url).href)}"
         x="650" y="455" width="72" height="82"
         preserveAspectRatio="xMidYMid meet"/>
 
