@@ -360,15 +360,16 @@ class EnergieflussTemplateEditor extends HTMLElement {
       .option:hover,.option:focus{background:var(--secondary-background-color,#eee)}
       small{display:block;opacity:.7}
     </style><div class="editor">`+
-      Object.entries(fields).map(([key,label])=>`<div><label for="field-${key}">${label}</label><input id="field-${key}" data-key="${key}" type="text" autocomplete="off" value="${esc(this.config[key]||"")}" placeholder="${key==="title"?"Energiefluss":"Sensor suchen oder ID eingeben"}">${key==="title"?"":`<div class="results" data-results="${key}"></div>`}</div>`).join("")+
+      Object.entries(fields).map(([key,label])=>`<div><label for="field-${key}">${label}</label><input id="field-${key}" data-key="${key}" type="text" autocomplete="off" value="${esc(this.config[key]||"")}" placeholder="${key==="title"?"Energiefluss":"Sensor suchen oder ID eingeben"}">${(["title","battery_brand","battery_model","grid_label","house_image","solar_image","battery_image","grid_image","reserve_percent"].includes(key))?"":`<div class="results" data-results="${key}"></div>`}</div>`).join("")+
       `</div>`;
     const sensorIds=Object.keys(this._hass.states).filter(id=>id.startsWith("sensor.")).sort();
     const closeAll=()=>this.shadowRoot.querySelectorAll(".results").forEach(x=>x.classList.remove("open"));
     this.shadowRoot.querySelectorAll("input[data-key]").forEach(input=>{
       const key=input.dataset.key;
       const results=this.shadowRoot.querySelector(`[data-results="${key}"]`);
+      const isSensor=key!=="title" && !["battery_brand","battery_model","grid_label","house_image","solar_image","battery_image","grid_image","reserve_percent"].includes(key);
       const show=()=>{
-        if(!results)return;
+        if(!results || !isSensor)return;
         closeAll();
         const term=input.value.toLocaleLowerCase();
         const matches=sensorIds.filter(id=>{
