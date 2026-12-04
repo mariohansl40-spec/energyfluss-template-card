@@ -46,21 +46,56 @@ class EnergieflussTemplateCard extends HTMLElement {
   }
   getCardSize(){return 6;}
 }
-class EnergieflussTemplateEditor extends HTMLElement{
-  setConfig(config){this.config={...config};this.render();}
-  set hass(hass){this._hass=hass;this.render();}
-  render(){
-    if(!this.config||!this._hass)return;
-    if(!this.shadowRoot)this.attachShadow({mode:"open"});
-    const fields={title:"Titel",pv_power:"PV-Leistung",battery_soc:"Batterie-Ladestand",battery_power:"Batterie-Leistung",home_power:"Hausverbrauch",grid_power:"Netzleistung",inverter_power:"Wechselrichter-Ausgang",pv_today:"PV-Tagesertrag",grid_import_today:"Netzbezug heute",grid_export_today:"Netzeinspeisung heute",battery_temperature:"Batterietemperatur",battery_runtime:"Batterie-Restlaufzeit"};
-    const esc=x=>String(x).replace(/[&<>"']/g,a=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[a]));
-    this.shadowRoot.innerHTML=`<style>label{display:block;margin:10px 0;font-size:13px}input{box-sizing:border-box;width:100%;padding:9px;border:1px solid var(--divider-color,#888);border-radius:6px;background:var(--card-background-color,#fff);color:var(--primary-text-color,#111)}</style>`+
-      Object.entries(fields).map(([k,label])=>`<label>${label}<input data-key="${k}" ${k==="title"?'type="text"':'list="sensor-list"'} value="${esc(this.config[k]||"")}" placeholder="${k==="title"?"Energiefluss":"sensor.…"}"></label>`).join("")+
-      `<datalist id="sensor-list">${Object.keys(this._hass.states).filter(x=>x.startsWith("sensor.")).sort().map(x=>`<option value="${esc(x)}"></option>`).join("")}</datalist>`;
-    this.shadowRoot.querySelectorAll("input").forEach(input=>input.addEventListener("change",()=>{
-      const next={...this.config};if(input.value.trim())next[input.dataset.key]=input.value.trim();else delete next[input.dataset.key];
-      this.dispatchEvent(new CustomEvent("config-changed",{detail:{config:next},bubbles:true,composed:true}));
-    }));
+class EnergieflussTemplateEditor extends HTMLElement {
+  setConfig(config) {
+    this.config = {...config};
+    this.render();
+    if (this.shadowRoot) {
+      this.shadowRoot.querySelectorAll("input[data-key]").forEach(input => {
+        if (this.shadowRoot.activeElement !== input) {
+          input.value = this.config[input.dataset.key] || "";
+        }
+      });
+    }
+  }
+  set hass(hass) {
+    this._hass = hass;
+    // Do not rebuild the editor on state updates: doing so closes
+    // the browser's native sensor suggestions and steals input focus.
+    this.render();
+  }
+  connectedCallback() { this.render(); }
+  render() {
+    if (!this.config || !this._hass) return;
+    if (!this.shadowRoot) this.attachShadow({mode:"open"});
+    if (this.shadowRoot.querySelector(".editor")) return;
+    const fields = {
+      title:"Titel",pv_power:"PV-Leistung",battery_soc:"Batterie-Ladestand",
+      battery_power:"Batterie-Leistung",home_power:"Hausverbrauch",
+      grid_power:"Netzleistung",inverter_power:"Wechselrichter-Ausgang",
+      pv_today:"PV-Tagesertrag",grid_import_today:"Netzbezug heute",
+      grid_export_today:"Netzeinspeisung heute",
+      battery_temperature:"Batterietemperatur",battery_runtime:"Batterie-Restlaufzeit"
+    };
+    const esc = x => String(x).replace(/[&<>"']/g,a=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[a]));
+    this.shadowRoot.innerHTML = `<style>
+      label{display:block;margin:10px 0;font-size:13px}
+      input{box-sizing:border-box;width:100%;padding:9px;border:1px solid var(--divider-color,#888);border-radius:6px;background:var(--card-background-color,#fff);color:var(--primary-text-color,#111)}
+    </style><div class="editor">`+
+      Object.entries(fields).map(([key,label])=>`<label>${label}<input data-key="${key}" ${key==="title"?'type="text"':'list="sensor-list"'} value="${esc(this.config[key]||"")}" placeholder="${key==="title"?"Energiefluss":"sensor.…"}"></label>`).join("")+
+      `<datalist id="sensor-list">${Object.keys(this._hass.states).filter(id=>id.startsWith("sensor.")).sort().map(id=>`<option value="${esc(id)}"></option>`).join("")}</datalist></div>`;
+    this.shadowRoot.querySelectorAll("input[data-key]").forEach(input => {
+      input.addEventListener("change", () => {
+        const next={...this.config};
+        const value=input.value.trim();
+        if(value) next[input.dataset.key]=value;
+        else delete next[input.dataset.key];
+        this.config=next;
+        this.dispatchEvent(new CustomEvent("config-changed",{
+          detail:{config:next},bubbles:true,composed:true
+        }));
+      });
+    });
   }
 }
 customElements.define("energiefluss-template-card",EnergieflussTemplateCard);
