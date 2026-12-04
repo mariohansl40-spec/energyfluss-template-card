@@ -4,7 +4,7 @@
 
 Eine konfigurierbare Lovelace-Karte für Home Assistant zur Darstellung von **Photovoltaik, Batteriespeicher, Hausverbrauch und Stromnetz**. Mit Haus-, Solar-, Speicher- und Strommast-Illustrationen, animierten Energieflusslinien und einem grafischen Karteneditor mit Sensorsuche.
 
-> **Entwicklungsstand:** Die Karte ist ein Prototyp. Bitte zuerst in einem **Test-Dashboard** ausprobieren. Die vier Illustrationen sind derzeit noch **nicht im HACS-Download enthalten**; siehe Abschnitt „Bilder“.
+> **Entwicklungsstand:** Die Karte ist ein Prototyp. Bitte zuerst in einem **Test-Dashboard** ausprobieren. 
 
 ## Installation über HACS
 
